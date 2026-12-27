@@ -11,6 +11,7 @@ a new Micro Bridge release cannot be built with a patch silently skipped.
 4. MBoneHnd: PipeSend writes the answer to stdout; SocketSend does nothing.
 5. MBinit, MButil: path separators '\\' become '/'.
 6. The assembler routines that end with their own RET become `assembler; nostackframe`.
+7. The wait for the simulation threads looks every millisecond, not every 100: only speed changes.
 """
 import glob
 import os
@@ -124,3 +125,8 @@ for p in sorted(glob.glob(os.path.join(out, 'asm*.pas'))):
 if converted == 0:
     sys.exit('patch-engine: no assembler routine ends with RET -- has the source changed?')
 print(f'patch-engine: {converted} assembler routines made frameless')
+
+# 7. The engine starts its simulation threads twice for a card (a third of the samples, then the rest)
+#    and looks every 100 ms whether they are done. An easy card is done in a few ms, so most of its
+#    time was this wait. The number of samples is fixed, so the card is the same.
+edit('asmmcloopmultithread.pas', lambda s: re.sub(r'\bsleep\(100\)', 'sleep(1)', s, flags=re.I))

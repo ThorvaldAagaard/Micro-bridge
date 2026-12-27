@@ -67,7 +67,7 @@ To build the image yourself instead: `git clone` this repository, then `docker b
 | Address in ABRA | `http://localhost:8080`, for both rooms |
 | Systems | It tells ABRA which ones it plays and reads |
 | Strength | `MB_PLAY_LEVEL`, 1 to 9; 9 by default. At 8 a call takes about 0.5 s, a card about 1 s, a board about a minute on an ordinary PC; 9 takes about three times as long |
-| Needs | An x86-64 machine (it runs under emulation on ARM), and about 100 MB of memory per robot thinking |
+| Needs | An x86-64 machine (it runs under emulation on ARM), and about 400 MB of memory per robot thinking (100 MB for each of its threads) |
 
 ## Systems and carding
 
@@ -251,7 +251,7 @@ All are environment variables, and all are optional.
 | Variable | Default | Meaning |
 |---|---|---|
 | `MB_PLAY_LEVEL` | `9` | Play level, 1–9. 9 is the authors' tournament setting; 8 plays a little weaker and is about three times as fast |
-| `MB_THREADS` | `4` | Threads for its simulations: 0, 1, 2, 4, 6, 8, 12 or 16. `-1` lets Micro Bridge choose by CPU count, which makes the answers depend on the machine |
+| `MB_THREADS` | `4` | Threads for its simulations: 0, 1, 2, 4, 6, 8, 12 or 16. More threads answer sooner where there are free cores (one slow lead took 67 s with 4, 43 s with 8 and 26 s with 16), use 100 MB each, and may now and then choose another card. `-1` lets Micro Bridge choose by CPU count, which makes the answers depend on the machine |
 | `MB_DEFAULT_SYSTEM` | `MicroBridge` | What it plays when a request names no `ourSystem` |
 | `MB_WORKERS` | `2` | Robots thinking at once; further requests wait their turn |
 | `MB_TIMEOUT_S` | `280` | Longest one robot may think |
@@ -313,6 +313,8 @@ steps below.
 6. **Patches** to JCBL's code (`build/patch-engine.py`), each one stopping the build if it no longer applies:
    - **Units:** the Windows units are dropped from `uses`, and the two GUI calls in the engine do nothing.
    - **Output and paths:** answers go to stdout, and `\` in paths becomes `/`.
+   - **Waiting:** the engine looked every 100 ms whether its threads were done, twice for a card. It now looks every
+     millisecond. The number of samples is fixed, so the cards are the same.
    - **`RET`:** Delphi compiles `procedure asm_X; begin asm … RET end; end;` without a stack frame, so its own
      `RET` returns to the caller. Free Pascal pushes `EBP` first, and the `RET` would jump to the saved
      `EBP`. The 437 such routines become `assembler; nostackframe`.
